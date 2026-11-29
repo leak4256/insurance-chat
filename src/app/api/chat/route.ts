@@ -11,6 +11,7 @@ import { buildTools } from "@/ai/tools";
 import { config } from "@/lib/config";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { isWebSearchConfigured } from "@/lib/web-search";
+import { isOpeningMessage, parseAddressForm, partOfDayInIsrael, sanitizeName } from "@/lib/visitor";
 import {
   customerSessionSetCookieHeader,
   getCustomerSession,
@@ -106,7 +107,7 @@ export async function POST(req: Request) {
   }
 
   const body = (await req.json().catch(() => null)) as
-    | { id?: string; messages?: UIMessage[] }
+    | { id?: string; messages?: UIMessage[]; visitor?: { name?: unknown; addressForm?: unknown } }
     | null;
   if (!body || !Array.isArray(body.messages) || body.messages.length === 0) {
     return jsonError(400, "בקשה לא תקינה.");
@@ -132,6 +133,10 @@ export async function POST(req: Request) {
     // SESSION_SECRET לא מוגדר — הצ'אט ממשיך במצב אנונימי
   }
 
+  // הודעת הפתיחה: המודל כותב ברכה, בלי כלים (מהיר יותר, ואין מה לחפש).
+  // רק כשזו ההודעה היחידה — סימון באמצע שיחה מתעלמים ממנו.
+  const opening = messages.length === 1 && isOpeningMessage(last);
+
   try {
     let windowed = messages;
     let historySummary: string | undefined;
@@ -148,10 +153,17 @@ export async function POST(req: Request) {
       system: buildSystemPrompt({
         historySummary,
         customerFirstName: session ? session.firstName : null,
+        // מה שהמבקרת הזינה במסך הפתיחה — מנוקה כאן, כי הוא נכנס לפרומפט
+        visitor: {
+          name: sanitizeName(body.visitor?.name),
+          addressForm: parseAddressForm(body.visitor?.addressForm),
+        },
         liveSearch: isWebSearchConfigured(),
+        opening: opening ? { partOfDay: partOfDayInIsrael() } : undefined,
       }),
       messages: convertToModelMessages(windowed),
       tools: buildTools(session),
+      ...(opening ? { activeTools: [] } : {}),
       // stepNumber מתחיל ב-0, כך שהשלב המותר האחרון הוא MAX_STEPS - 1.
       //
       // `activeTools: []` מסיר את הכלים מהבקשה לגמרי, ו-`toolChoice: "none"`

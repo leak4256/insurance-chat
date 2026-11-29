@@ -85,7 +85,8 @@ Keep `SKILL.md` frontmatter to the six fields of the [Agent Skills spec](https:/
 `name` identical to the directory name. Any other field is a single-vendor extension and
 makes packaging for claude.ai or the API fail outright.
 
-Existing skills: `ic-commit` — commit only the current session's work.
+Existing skills: `ic-commit` — commit only the current session's work; `ic-wrap` — end-of-session
+update of the brief and the `docs/` archives.
 
 ## Session wrap
 

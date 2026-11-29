@@ -128,6 +128,13 @@ export function buildTools(session: CustomerSession | null): ToolSet {
   return {
     ...authTools,
     ...webTools(),
+    request_feedback: tool({
+      // כלי צד-לקוח (ללא execute), כמו request_login: הדפדפן מציג כרטיס משוב.
+      // שינוי אפיון 29.11.2026. השמירה ב-Supabase — שלב מאוחר יותר.
+      description:
+        "הצגת כרטיס משוב בסוף השיחה. קראו לכלי הזה רק אחרי ששאלתם אם יש עוד משהו והלקוחה ענתה שאין לה עוד שאלות — יחד עם משפט סיום קצר. פעם אחת בשיחה.",
+      inputSchema: z.object({}),
+    }),
     search_knowledge: tool({
       description:
         "חיפוש במאגר הידע הביטוחי של הסוכנות (מסמכי PDF). חובה להשתמש לפני כל תשובה עובדתית על ביטוח. החזרה: קטעי מסמכים רלוונטיים עם שם מסמך, עמוד ותחום.",

@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useChat } from "@ai-sdk/react";
-import type { UIMessage } from "ai";
-import { SendHorizontal } from "lucide-react";
+import { DefaultChatTransport, type UIMessage } from "ai";
+import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { brand } from "@/lib/brand";
+import { isOpeningMessage, OPENING_METADATA, OPENING_TEXT, type AddressForm } from "@/lib/visitor";
 import { AdminCard } from "./admin-card";
 import { ChatHeader, type AuthState } from "./chat-header";
+import { EntryScreen } from "./entry-screen";
+import { FeedbackCard } from "./feedback-card";
 import { DataDateNotice, LoginCard } from "./login-card";
 import { messageText, mentionsLoginTool, stripLoginToolText } from "./message-text";
 import { MessageBubble, TypingIndicator } from "./message-bubble";
@@ -17,11 +18,87 @@ import { knowledgeDocuments } from "./sources";
 
 const MAX_MESSAGE_CHARS = 2000;
 
+// כל שאלה כאן חייבת להיות מכוסה במסמך במאגר (knowledge/) — אחרת הכפתור
+// הראשון שהלקוחה לוחצת עליו נגמר ב"אין לי מידע על זה".
+// קצרות בכוונה: שלוש צריכות להיכנס בשורה אחת ברוחב מחשב.
 const SUGGESTIONS = [
-  "מה זה השתתפות עצמית?",
-  "מה ההבדל בין ביטוח צד ג' לביטוח מקיף?",
-  "מה כדאי לבדוק לפני שקונים ביטוח דירה?",
+  "מה קורה לפנסיה כשעוברים עבודה?", // בדק-בית, מסלקה
+  "איך מורידים דמי ניהול?", // דמי-ניהול
+  "למה קרן השתלמות כל כך משתלמת?", // קרן-השתלמות
 ];
+
+/**
+ * פרטי המבקרת ממסך הפתיחה. נשמרים ב-sessionStorage של הלשונית בלבד — כך
+ * רענון עמוד לא מחזיר אותה למסך הפתיחה, וסגירת הלשונית מוחקת אותם.
+ * המייל לא נשמר כאן ולא בשום מקום אחר (ר' entry-screen.tsx).
+ */
+const VISITOR_KEY = "ic_visitor";
+
+interface Visitor {
+  name: string;
+  addressForm: AddressForm | null;
+}
+
+/**
+ * מאגר קטן מעל sessionStorage, ל-useSyncExternalStore. עותק בזיכרון הוא
+ * הגיבוי כשהאחסון חסום (מצב פרטי) — אז רק רענון מחזיר למסך הפתיחה.
+ */
+const visitorListeners = new Set<() => void>();
+let memoryRaw: string | null = null;
+let cachedRaw: string | null | undefined;
+let cachedVisitor: Visitor | null = null;
+
+function rawVisitor(): string | null {
+  try {
+    return sessionStorage.getItem(VISITOR_KEY) ?? memoryRaw;
+  } catch {
+    return memoryRaw;
+  }
+}
+
+function parseVisitor(raw: string | null): Visitor | null {
+  if (!raw) return null;
+  try {
+    const v = JSON.parse(raw) as Partial<Visitor>;
+    if (typeof v.name !== "string" || !v.name) return null;
+    return {
+      name: v.name,
+      addressForm: v.addressForm === "f" || v.addressForm === "m" ? v.addressForm : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** אותו אובייקט כל עוד הערך לא השתנה — דרישה של useSyncExternalStore */
+function readVisitor(): Visitor | null {
+  const raw = rawVisitor();
+  if (raw !== cachedRaw) {
+    cachedRaw = raw;
+    cachedVisitor = parseVisitor(raw);
+  }
+  return cachedVisitor;
+}
+
+function writeVisitor(v: Visitor) {
+  memoryRaw = JSON.stringify(v);
+  try {
+    sessionStorage.setItem(VISITOR_KEY, memoryRaw);
+  } catch {
+    // אחסון חסום — נשאר העותק בזיכרון
+  }
+  visitorListeners.forEach((l) => l());
+}
+
+function subscribeVisitor(listener: () => void) {
+  visitorListeners.add(listener);
+  return () => visitorListeners.delete(listener);
+}
+
+/** בקשת משוב — המודל קרא ל-request_feedback */
+function hasFeedbackRequest(message: UIMessage): boolean {
+  return message.parts.some((p) => p.type === "tool-request_feedback");
+}
 
 function hasVisibleText(message: UIMessage): boolean {
   // אחרי ניקוי אזכור הכלי — הודעה שכולה "request_login" לא תצייר בועה ריקה
@@ -40,7 +117,10 @@ function hasLoginRequest(message: UIMessage): boolean {
 export function Chat() {
   const [auth, setAuth] = useState<AuthState>({ authenticated: false });
   // מתי נפתחת הודעת הניתוק ומתי הניתוק בפועל (epoch ms מקומי); null = לא מחוברים
-  const [deadlines, setDeadlines] = useState<{ warnAt: number; expiresAt: number } | null>(null);
+  const [deadlines, setDeadlines] = useState<{
+    warnAt: number;
+    expiresAt: number;
+  } | null>(null);
   const [headerCardOpen, setHeaderCardOpen] = useState(false);
   // מזהה ההודעה שאחריה נפתח כרטיס הכותרת — מעגן אותו במקומו בשיחה,
   // אחרת גם אישור "התחברתם בהצלחה" היה נדחף אחרי כל הודעה חדשה.
@@ -52,17 +132,43 @@ export function Chat() {
   // כפתור כניסת המנהל מוסתר מלקוחות — מופיע רק בכתובת עם ?admin
   const [showAdminEntry, setShowAdminEntry] = useState(false);
   const [input, setInput] = useState("");
+  // undefined = רינדור בשרת, לפני שיש גישה ל-sessionStorage (אחרת מסך הפתיחה מהבהב ברענון)
+  const visitor = useSyncExternalStore<Visitor | null | undefined>(
+    subscribeVisitor,
+    readVisitor,
+    () => undefined,
+  );
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  const [transport] = useState(
+    () =>
+      new DefaultChatTransport({
+        api: "/api/chat",
+        // השם ואופן הפנייה — כדי שהצ'אט יפנה אליה נכון. השרת מנקה אותם.
+        body: () => {
+          const v = readVisitor();
+          return { visitor: { name: v?.name, addressForm: v?.addressForm } };
+        },
+      }),
+  );
+
   const { messages, sendMessage, setMessages, status, error, addToolResult } = useChat({
-    // כלי צד-לקוח (FR-3): המודל מבקש להציג את כרטיס ההתחברות; ה-UI מצייר אותו
+    transport,
+    // כלים צד-לקוח: המודל מבקש להציג כרטיס (התחברות FR-3, משוב); ה-UI מצייר אותו
     async onToolCall({ toolCall }) {
       if (toolCall.toolName === "request_login") {
         addToolResult({
           tool: "request_login",
           toolCallId: toolCall.toolCallId,
           output: "כרטיס ההתחברות הוצג ללקוח בצ'אט.",
+        });
+      }
+      if (toolCall.toolName === "request_feedback") {
+        addToolResult({
+          tool: "request_feedback",
+          toolCallId: toolCall.toolCallId,
+          output: "כרטיס המשוב הוצג. אין צורך לכתוב דבר נוסף.",
         });
       }
     },
@@ -143,6 +249,22 @@ export function Chat() {
   // כרטיס הכותרת מוצג רק כשאין כבר כרטיס שנפתח מתוך השיחה (מניעת כפילות)
   const showHeaderCard = headerCardOpen && lastLoginRequestId === null;
 
+  // כרטיס המשוב — אחרי ההודעה הראשונה שביקשה אותו בלבד
+  const feedbackRequestId = useMemo(
+    () => messages.find((m) => m.role === "assistant" && hasFeedbackRequest(m))?.id ?? null,
+    [messages],
+  );
+
+  // הודעת הפתיחה נכתבת על ידי המודל (לבקשת לאה, 29.11.2026): ברגע שיש
+  // מבקרת ושיחה ריקה — אחרי הכניסה, רענון עמוד או מעבר לקוח במצב מנהל —
+  // נשלחת הודעה מוסתרת שמפעילה אותה. ה-ref מונע שליחה כפולה.
+  const openingSent = useRef(false);
+  useEffect(() => {
+    if (!visitor || messages.length > 0 || status !== "ready" || openingSent.current) return;
+    openingSent.current = true;
+    sendMessage({ text: OPENING_TEXT, metadata: OPENING_METADATA });
+  }, [visitor, messages.length, status, sendMessage]);
+
   // המסמכים שחזרו מכלים בשיחה — לאימות שורת ה"מקור:" בכל בועה
   const knownDocuments = useMemo(() => knowledgeDocuments(messages), [messages]);
   // ההודעה שנכתבת כרגע: האימות עליה מחכה לסיום ההזרמה
@@ -177,6 +299,7 @@ export function Chat() {
   function handleAdminSelected(firstName: string) {
     // שיחה חדשה לכל לקוח — אחרת ההיסטוריה (ונתוני הלקוח הקודם שבה) נשלחת למודל
     setMessages([]);
+    openingSent.current = false;
     setLoggedInHere(false);
     setAuth({ authenticated: true, firstName, admin: true, viaAdmin: true });
     // הזמנים להודעת הניתוק — מהשרת, כמו אחרי התחברות רגילה
@@ -236,106 +359,144 @@ export function Chat() {
         />
       )}
 
-      <div className="min-h-0 flex-1 overflow-y-auto" role="log" aria-live="polite" aria-label="הודעות השיחה">
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-4 py-6">
-          {messages.length === 0 && (
-            <div className="my-10 flex flex-col items-center gap-4 text-center">
-              <h2 className="text-xl font-semibold">שלום! 👋</h2>
-              <p className="max-w-md text-sm text-muted-foreground">
-                אני {brand.name}. תוכל לשאול אותי כל שאלה על ביטוח ופיננסים ועל המוצרים שלך
-              </p>
-              <div className="flex flex-wrap justify-center gap-2">
-                {SUGGESTIONS.map((q) => (
-                  <Button key={q} variant="outline" size="sm" onClick={() => submit(q)}>
-                    {q}
-                  </Button>
-                ))}
-              </div>
-            </div>
-          )}
+      {visitor === null && (
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <EntryScreen
+            initialName={auth.firstName}
+            onEnter={(name, addressForm) => writeVisitor({ name, addressForm })}
+          />
+        </div>
+      )}
 
-          {/* הודעת תאריך הנתונים — כשהלקוחה כבר מחוברת בלי שהתחברה בתצוגה
+      {visitor && (
+        <>
+          <div
+            className="min-h-0 flex-1 overflow-y-auto"
+            role="log"
+            aria-live="polite"
+            aria-label="הודעות השיחה"
+          >
+            <div className="mx-auto flex w-full max-w-2xl flex-col gap-3 px-4 py-6">
+              {/* רגע לפני שהודעת הפתיחה נשלחת — במקום מסך ריק */}
+              {messages.length === 0 && !error && <TypingIndicator />}
+
+              {/* הודעת תאריך הנתונים — כשהלקוחה כבר מחוברת בלי שהתחברה בתצוגה
               הזו (רענון עמוד, מצב מנהל). אחרי התחברות כאן היא מוצגת בכרטיס
               ההתחברות עצמו. ה-key מרענן את החודש במעבר בין לקוחות במצב מנהל. */}
-          {auth.authenticated && !loggedInHere && <DataDateNotice key={auth.firstName ?? ""} />}
+              {auth.authenticated && !loggedInHere && <DataDateNotice key={auth.firstName ?? ""} />}
 
-          {/* כרטיס כותרת שנפתח לפני ההודעה הראשונה — מעוגן בראש השיחה */}
-          {showHeaderCard && headerCardAnchorId === null && (
-            <LoginCard onSuccess={(name) => handleLoginSuccess(name, false)} />
-          )}
-
-          {messages.map((message) => (
-            <div key={message.id} className="flex flex-col gap-3">
-              {/* `!hasLoginRequest` מצייר בועה גם לתשובה שהסתיימה ריקה — שם
-                  MessageBubble מציג משפט חלופי, כדי שלא יישאר מסך ריק.
-                  הודעה שכל תוכנה בקשת התחברות נשארת בלי בועה: יש לה כרטיס. */}
-              {(message.role === "user" ||
-                hasVisibleText(message) ||
-                busy ||
-                !hasLoginRequest(message)) && (
-                <MessageBubble
-                  message={message}
-                  knownDocuments={knownDocuments}
-                  streaming={message.id === streamingId}
-                />
-              )}
-              {/* הכרטיס נשאר גם אחרי הצלחה — הוא מציג בעצמו אישור "התחברתם בהצלחה" */}
-              {message.id === lastLoginRequestId && (
-                <LoginCard onSuccess={(name) => handleLoginSuccess(name, true)} />
-              )}
-              {/* כרטיס הכותרת מעוגן להודעה שאחריה נפתח — ולא נדחף לתחתית */}
-              {showHeaderCard && message.id === headerCardAnchorId && (
+              {/* כרטיס כותרת שנפתח לפני ההודעה הראשונה — מעוגן בראש השיחה */}
+              {showHeaderCard && headerCardAnchorId === null && (
                 <LoginCard onSuccess={(name) => handleLoginSuccess(name, false)} />
               )}
+
+              {messages.map((message) => (
+                <div key={message.id} className="flex flex-col gap-3">
+                  {/* `!hasLoginRequest` מצייר בועה גם לתשובה שהסתיימה ריקה — שם
+                  MessageBubble מציג משפט חלופי, כדי שלא יישאר מסך ריק.
+                  הודעה שכל תוכנה בקשת התחברות או משוב נשארת בלי בועה: יש לה כרטיס. */}
+                  {/* הודעת המשתמש שמפעילה את הפתיחה מוסתרת — היא סימן, לא משהו שהיא כתבה */}
+                  {!isOpeningMessage(message) &&
+                    (message.role === "user" ||
+                      hasVisibleText(message) ||
+                      busy ||
+                      !(hasLoginRequest(message) || hasFeedbackRequest(message))) && (
+                    <MessageBubble
+                      message={message}
+                      knownDocuments={knownDocuments}
+                      streaming={message.id === streamingId}
+                    />
+                  )}
+                  {/* הכרטיס נשאר גם אחרי הצלחה — הוא מציג בעצמו אישור "התחברתם בהצלחה" */}
+                  {message.id === lastLoginRequestId && (
+                    <LoginCard onSuccess={(name) => handleLoginSuccess(name, true)} />
+                  )}
+                  {message.id === feedbackRequestId && !busy && (
+                    <FeedbackCard
+                      existingCustomer={auth.authenticated}
+                      addressForm={visitor?.addressForm ?? null}
+                    />
+                  )}
+                  {/* כרטיס הכותרת מעוגן להודעה שאחריה נפתח — ולא נדחף לתחתית */}
+                  {showHeaderCard && message.id === headerCardAnchorId && (
+                    <LoginCard onSuccess={(name) => handleLoginSuccess(name, false)} />
+                  )}
+                </div>
+              ))}
+
+              {status === "submitted" && <TypingIndicator />}
+
+              {/* שאלות לדוגמה — מיד אחרי הודעת הפתיחה, עד השאלה הראשונה */}
+              {!busy && messages.length === 2 && isOpeningMessage(messages[0]) && (
+                <div className="bubble-in mt-1 flex flex-wrap justify-center gap-2">
+                  {SUGGESTIONS.map((q) => (
+                    <button
+                      key={q}
+                      type="button"
+                      className="pill px-4 py-2 text-sm font-medium"
+                      onClick={() => submit(q)}
+                    >
+                      {q}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {adminCardOpen && (
+                <AdminCard
+                  alreadyAdmin={!!auth.admin}
+                  onAdminLogin={() => setAuth((a) => ({ ...a, admin: true }))}
+                  onSelected={handleAdminSelected}
+                  onCancel={() => setAdminCardOpen(false)}
+                />
+              )}
+
+              {error && (
+                <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-2.5 text-sm text-destructive">
+                  משהו השתבש בשליחת ההודעה. נסו שוב בעוד רגע.
+                </div>
+              )}
+
+              <div ref={bottomRef} />
             </div>
-          ))}
+          </div>
 
-          {status === "submitted" && <TypingIndicator />}
-
-          {adminCardOpen && (
-            <AdminCard
-              alreadyAdmin={!!auth.admin}
-              onAdminLogin={() => setAuth((a) => ({ ...a, admin: true }))}
-              onSelected={handleAdminSelected}
-              onCancel={() => setAdminCardOpen(false)}
-            />
-          )}
-
-          {error && (
-            <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-2.5 text-sm text-destructive">
-              משהו השתבש בשליחת ההודעה. נסו שוב בעוד רגע.
-            </div>
-          )}
-
-          <div ref={bottomRef} />
-        </div>
-      </div>
-
-      <div className="border-t bg-card">
-        <form
-          className="mx-auto flex w-full max-w-3xl items-center gap-2 px-4 py-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            submit(input);
-          }}
-        >
-          <Input
-            ref={inputRef}
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder="מה אתם רוצים לדעת?"
-            maxLength={MAX_MESSAGE_CHARS}
-            aria-label="הודעה לעוזר הדיגיטלי"
-            autoFocus
-          />
-          <Button type="submit" size="icon" disabled={busy || input.trim().length === 0} aria-label="שליחה">
-            <SendHorizontal className="rtl:-scale-x-100" aria-hidden />
-          </Button>
-        </form>
-        <p className="pb-2 text-center text-[11px] text-muted-foreground">
-          התשובות נוצרות על ידי AI ועלולות לכלול טעויות — מידע חשוב כדאי לוודא מול מסמכי הפוליסה או הסוכן/ת.
-        </p>
-      </div>
+          <div>
+            <form
+              className="mx-auto flex w-full max-w-2xl items-center gap-2.5 px-4 pt-2 pb-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                submit(input);
+              }}
+            >
+              <div className="composer flex h-12 flex-1 items-center rounded-full px-5">
+                <input
+                  ref={inputRef}
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  placeholder="מה מעניין אותך היום? ✨"
+                  maxLength={MAX_MESSAGE_CHARS}
+                  aria-label="הודעה לעוזרת הדיגיטלית"
+                  autoFocus
+                  className="h-full w-full bg-transparent text-[15px] outline-none placeholder:text-muted-foreground"
+                />
+              </div>
+              <Button
+                type="submit"
+                size="icon"
+                className="send-button h-12 w-12 shrink-0 [&_svg]:size-5"
+                disabled={busy || input.trim().length === 0}
+                aria-label="שליחה"
+              >
+                <ArrowLeft aria-hidden />
+              </Button>
+            </form>
+            <p className="mx-auto max-w-2xl px-4 pb-3 text-center text-[11px] text-muted-foreground">
+              התשובות נוצרות על ידי AI ועלולות לכלול טעויות — מידע חשוב כדאי לוודא מול מסמכי הפוליסה או הסוכן/ת.
+            </p>
+          </div>
+        </>
+      )}
     </div>
   );
 }
