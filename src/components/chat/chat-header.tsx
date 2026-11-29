@@ -2,7 +2,7 @@ import Image from "next/image";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { brand } from "@/lib/brand";
-import { LogIn, LogOut, MessageCircleQuestion, ShieldCheck, UserCog } from "lucide-react";
+import { LogIn, LogOut, ShieldCheck, Sun, UserCog } from "lucide-react";
 
 /**
  * כותרת הצ'אט (FR-10): כל עוד המשתמש לא מזוהה — כפתור התחברות עם כיתוב מזמין;
@@ -34,8 +34,8 @@ export function ChatHeader({
   onAdminClick?: () => void;
 }) {
   return (
-    <header className="brand-header border-b bg-card">
-      <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-3 px-4 py-3">
+    <header className="chat-header-glass sticky top-0 z-10">
+      <div className="mx-auto flex w-full max-w-2xl flex-wrap items-center justify-between gap-3 px-4 pt-4 pb-3">
         <div className="flex items-center gap-3">
           {brand.logo ? (
             <Image
@@ -47,13 +47,13 @@ export function ChatHeader({
               loading="eager"
             />
           ) : (
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
-              <MessageCircleQuestion className="h-5 w-5" aria-hidden />
+            <div className="bot-avatar flex h-11 w-11 items-center justify-center rounded-full">
+              <Sun className="h-5 w-5" aria-hidden />
             </div>
           )}
           <div>
-            <h1 className="text-base font-semibold leading-tight">{brand.name}</h1>
-            <p className="text-xs text-muted-foreground">שאלות על ביטוח ופיננסים, בפשטות ובעברית</p>
+            <h1 className="text-lg font-bold leading-tight tracking-tight">{brand.name}</h1>
+            <p className="text-xs text-muted-foreground">תשובות על פנסיה והשקעות, בפשטות ואמינות</p>
           </div>
         </div>
         {auth.admin ? (
@@ -87,7 +87,7 @@ export function ChatHeader({
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" onClick={onLoginClick}>
               <LogIn aria-hidden />
-              התחברו כדי לשאול על הביטוחים שלכם
+              התחבר/י למענה על פרטים אישיים
             </Button>
             {showAdminEntry && (
               <Button variant="ghost" size="sm" onClick={onAdminClick} aria-label="כניסת מנהל">
@@ -96,6 +96,9 @@ export function ChatHeader({
             )}
           </div>
         )}
+      </div>
+      <div className="mx-auto w-full max-w-2xl px-4">
+        <div className="sunrise-line" aria-hidden />
       </div>
     </header>
   );

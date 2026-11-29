@@ -2,71 +2,34 @@
 
 @custom-variant dark (&:is(.dark *));
 
-:root {
-  --background: oklch(0.99 0.002 90);
-  --foreground: oklch(0.24 0.02 260);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.24 0.02 260);
-  --primary: oklch(0.51 0.13 253);
-  --primary-foreground: oklch(0.98 0.005 250);
-  --secondary: oklch(0.95 0.01 250);
-  --secondary-foreground: oklch(0.3 0.03 258);
-  --muted: oklch(0.955 0.008 250);
-  --muted-foreground: oklch(0.5 0.02 258);
-  --accent: oklch(0.94 0.02 250);
-  --accent-foreground: oklch(0.3 0.03 258);
-  --destructive: oklch(0.58 0.22 27);
-  --destructive-foreground: oklch(0.98 0.005 250);
-  --border: oklch(0.91 0.01 250);
-  --input: oklch(0.91 0.01 250);
-  --ring: oklch(0.51 0.13 253);
-  --radius: 0.75rem;
-}
-
-/* ערכת "האור" (רחלי טיירי) — נבחרת ב-NEXT_PUBLIC_BRAND=haor.
-   מקור: design/שפה עיצובית סופית + מוצרים פרזנטציה.pdf, עמ׳ 4 (צבעוניות):
+/* עיצוב יחיד (בהשראת שאלון קרן ההשתלמות של רחלי טיירי). מקור הצבעים:
+   design/שפה עיצובית סופית + מוצרים פרזנטציה.pdf, עמ׳ 4 —
    Deep Horizon #38525e · Coral Glow #fc8a73 · Sunrise Peach #ffd4a3 · Mist Blue #dfeaed ·
    Soft White #f7fdff · Gradient Sunrise #f9f37d → #ffb08d. טקסט כהה = צבע הלוגו #1e353a.
-   משטחים בגווני אפרסק חמים; הכחול נשאר לטקסט, לכותרת הכהה ולכפתורים — לא לרקעים. */
-[data-brand="haor"] {
-  --background: oklch(0.985 0.011 72);
-  --foreground: oklch(0.312 0.030 213);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.312 0.030 213);
-  --primary: oklch(0.423 0.037 228);
-  --primary-foreground: oklch(0.990 0.007 220);
-  --secondary: oklch(0.895 0.080 70);
-  --secondary-foreground: oklch(0.312 0.030 213);
-  --muted: oklch(0.965 0.024 68);
-  --muted-foreground: oklch(0.528 0.029 226);
-  --accent: oklch(0.895 0.080 70);
-  --accent-foreground: oklch(0.312 0.030 213);
-  --border: oklch(0.924 0.028 67);
-  --input: oklch(0.875 0.034 66);
-  --ring: oklch(0.753 0.143 33);
+   רקע אוורירי בכחול-ערפל, בועות העוזר בערפל, בועות הלקוחה באפרסק, כפתורים כהים ועגולים. */
+:root {
+  --background: #f7fdff;
+  --foreground: #1e353a;
+  --card: #ffffff;
+  --card-foreground: #1e353a;
+  --primary: #38525e;
+  --primary-foreground: #f7fdff;
+  --secondary: #dfeaed;
+  --secondary-foreground: #1e353a;
+  --muted: #eef5f7;
+  --muted-foreground: #6b8590;
+  --accent: #fff1e2;
+  --accent-foreground: #1e353a;
+  --destructive: oklch(0.58 0.22 27);
+  --destructive-foreground: #f7fdff;
+  --border: #dce8ec;
+  --input: #ffd4a3;
+  --ring: #fc8a73;
   --radius: 1.25rem;
-  --brand-gradient: linear-gradient(120deg, oklch(0.945 0.140 106) 0%, oklch(0.825 0.104 45) 100%);
-  --brand-fill-foreground: oklch(0.312 0.030 213);
-}
 
-/* "האור": כותרת בצבע הלוגו, כמו בכרטיס הביקור ובחתימה. משתנים מקומיים — רכיבי הכותרת מתאימים את עצמם */
-[data-brand="haor"] .brand-header {
-  --card: oklch(0.312 0.030 213);
-  --foreground: oklch(0.990 0.007 220);
-  --muted-foreground: oklch(0.820 0.017 221);
-  --primary: oklch(0.895 0.080 70);
-  --border: oklch(0.382 0.033 221);
-  --input: oklch(0.528 0.029 226);
-  color: var(--foreground);
-  border-color: transparent;
-}
-
-/* "האור": אור חלון רך בראש הרקע (השפה הצילומית והפטרנים ב-PDF) */
-[data-brand="haor"] body,
-[data-brand="haor"] main.bg-background {
-  background-image: radial-gradient(ellipse 90% 45% at 100% 0%, oklch(0.945 0.140 106 / 0.18), transparent 70%),
-    radial-gradient(ellipse 70% 40% at 0% 0%, oklch(0.825 0.104 45 / 0.16), transparent 70%);
-  background-attachment: fixed;
+  --sunrise: linear-gradient(135deg, #f9f37d 0%, #ffb08d 100%);
+  --bubble-bot: #dfeaed;
+  --bubble-user: linear-gradient(135deg, #ffe2bf 0%, #ffd0a0 100%);
 }
 
 .dark {
@@ -118,19 +81,106 @@
   border-color: var(--border);
 }
 
+/* רקע: לבן-ערפל, הילה חמה בפינה ופסי אור אלכסוניים עדינים — כמו אור שמש דרך חלון */
 body {
-  background: var(--color-background);
+  background-color: var(--color-background);
+  background-image:
+    radial-gradient(ellipse 60% 45% at 100% 0%, rgb(249 243 125 / 0.16), transparent 70%),
+    radial-gradient(ellipse 55% 45% at 0% 100%, rgb(255 176 141 / 0.14), transparent 70%),
+    repeating-linear-gradient(
+      -62deg,
+      transparent 0 90px,
+      rgb(255 212 163 / 0.13) 90px 150px,
+      transparent 150px 260px
+    );
+  background-attachment: fixed;
   color: var(--color-foreground);
   font-family: var(--font-sans);
 }
 
-/* מילוי מיתוגי לכפתור הראשי ולבועת המשתמש; בלי --brand-gradient נשאר bg-primary */
-.brand-fill {
-  background-image: var(--brand-gradient, none);
-  color: var(--brand-fill-foreground, var(--primary-foreground));
+/* כותרת שקופה מעל הרקע, עם קו "זריחה" דק בתחתית */
+.chat-header-glass {
+  background: rgb(247 253 255 / 0.72);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
 }
-.brand-fill:hover {
-  filter: brightness(0.97);
+.sunrise-line {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--sunrise);
+  box-shadow: 0 0 12px rgb(255 176 141 / 0.45);
+}
+
+/* אווטאר העוזר: עיגול זריחה עם שמש */
+.bot-avatar {
+  background: var(--sunrise);
+  color: #8a4a1c;
+  box-shadow: 0 2px 10px rgb(255 176 141 / 0.55), inset 0 0 0 2px rgb(255 255 255 / 0.55);
+}
+.bot-avatar svg {
+  animation: sun-spin 18s linear infinite;
+}
+@keyframes sun-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* בועות */
+.bubble-bot {
+  background: var(--bubble-bot);
+  color: var(--foreground);
+}
+.bubble-user {
+  background: var(--bubble-user);
+  color: var(--foreground);
+  box-shadow: 0 4px 14px -6px rgb(252 138 115 / 0.45);
+}
+
+/* כניסה רכה של הודעה */
+@keyframes bubble-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.bubble-in {
+  animation: bubble-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* שדה ההקלדה: גלולה עם זוהר אפרסק בפוקוס */
+.composer {
+  background: #fff;
+  border: 1.5px solid var(--input);
+  box-shadow: 0 6px 24px -10px rgb(56 82 94 / 0.25);
+  transition: box-shadow 0.2s, border-color 0.2s;
+}
+.composer:focus-within {
+  border-color: #ffb08d;
+  box-shadow: 0 0 0 4px rgb(255 212 163 / 0.45), 0 6px 24px -10px rgb(56 82 94 / 0.25);
+}
+
+/* כפתור שליחה: עיגול כהה שמתרומם קלות */
+.send-button {
+  transition: transform 0.15s, box-shadow 0.15s, opacity 0.15s;
+  box-shadow: 0 6px 16px -6px rgb(56 82 94 / 0.6);
+}
+.send-button:not(:disabled):hover {
+  transform: translateY(-1px) scale(1.04);
+}
+
+/* צ'יפ גלולה — שאלות מוצעות ותוויות */
+.pill {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  box-shadow: 0 2px 8px -4px rgb(56 82 94 / 0.25);
+  transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+}
+.pill:hover {
+  border-color: #ffb08d;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px -6px rgb(252 138 115 / 0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bubble-in, .bot-avatar svg { animation: none; }
 }
 
 /* Markdown בתוך בועת הודעה */
@@ -157,23 +207,3 @@ body {
 }
 .typing-dot:nth-child(2) { animation-delay: 0.15s; }
 .typing-dot:nth-child(3) { animation-delay: 0.3s; }
-
-/* כניסה רכה לכרטיס הכניסה ולהודעות חדשות (שינוי אפיון 29.11.2026) */
-@keyframes entry-pop {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-.entry-pop {
-  animation: entry-pop 0.35s ease-out both;
-}
-@media (prefers-reduced-motion: reduce) {
-  .entry-pop {
-    animation: none;
-  }
-}

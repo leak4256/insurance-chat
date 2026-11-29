@@ -2,7 +2,7 @@ import { Chat } from "@/components/chat/chat";
 
 export default function Home() {
   return (
-    <main className="flex min-h-dvh flex-col bg-background">
+    <main className="flex h-dvh flex-col">
       <Chat />
     </main>
   );

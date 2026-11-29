@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowLeft, Check, Lock, Mail, Sparkles, User } from "lucide-react";
+import { ArrowLeft, Check, Lock, Mail, Sun, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { looksLikeEmail, sanitizeName, type AddressForm } from "@/lib/visitor";
 
 /**
  * כרטיס הכניסה לצ'אט (שינוי אפיון 29.11.2026): שם, מייל, איך לפנות, והסכמה
  * לרשימת התפוצה. אחרי השליחה הצ'אט עצמו כותב את הודעת הפתיחה, בשמה.
+ * העיצוב — שפת העיצוב האחידה ב-globals.css (שמש, קו זריחה, גלולות).
  *
  * **עדיין אין חיבור ל-Smoove.** המייל נבדק במבנה בלבד ולא יוצא מהקומפוננטה
  * הזו — לא לשרת ולא לאחסון. השם ואופן הפנייה עוברים לצ'אט.
@@ -44,23 +45,21 @@ export function EntryScreen({
       <form
         onSubmit={submit}
         noValidate
-        className="entry-pop overflow-hidden rounded-3xl border bg-card shadow-lg"
+        className="bubble-in overflow-hidden rounded-[1.75rem] border bg-card shadow-[0_18px_50px_-24px_rgb(56_82_94/0.45)]"
       >
         {/* כותרת חיה: מתחלפת לשם ברגע שמקלידים אותו */}
-        <div className="brand-header flex flex-col items-center gap-3 bg-card px-6 pb-6 pt-7 text-center">
-          <div className="relative">
-            <span className="absolute inset-0 animate-ping rounded-full bg-accent/40" aria-hidden />
-            <span className="relative flex h-14 w-14 items-center justify-center rounded-full bg-accent text-accent-foreground shadow-md">
-              <Sparkles className="h-7 w-7" aria-hidden />
-            </span>
-          </div>
-          <h2 className="text-2xl font-bold" aria-live="polite">
+        <div className="bubble-bot flex flex-col items-center gap-3 px-6 pb-5 pt-7 text-center">
+          <span className="bot-avatar flex h-16 w-16 items-center justify-center rounded-full">
+            <Sun className="h-8 w-8" aria-hidden />
+          </span>
+          <h2 className="text-2xl font-bold tracking-tight" aria-live="polite">
             {cleanName ? `נעים להכיר, ${cleanName}!` : "היי, נעים להכיר!"}
           </h2>
-          <p className="max-w-xs text-sm opacity-90">
+          <p className="max-w-xs text-sm text-muted-foreground">
             אני העוזרת הדיגיטלית של רחלי. פנסיה, חיסכון והשקעות — בשפה פשוטה, ובלי שאלות טיפשיות.
           </p>
         </div>
+        <div className="sunrise-line mx-6 -mt-0.5" aria-hidden />
 
         <div className="flex flex-col gap-4 p-6">
           <Field icon={<User className="h-4 w-4" aria-hidden />} label="איך קוראים לך?">
@@ -71,7 +70,7 @@ export function EntryScreen({
               maxLength={30}
               placeholder="השם הפרטי"
               autoFocus
-              className="w-full bg-transparent outline-none placeholder:text-muted-foreground"
+              className="w-full bg-transparent text-[15px] outline-none placeholder:text-muted-foreground"
             />
           </Field>
 
@@ -84,13 +83,13 @@ export function EntryScreen({
               autoComplete="email"
               inputMode="email"
               placeholder="name@example.com"
-              className="w-full bg-transparent text-right outline-none placeholder:text-muted-foreground"
+              className="w-full bg-transparent text-right text-[15px] outline-none placeholder:text-muted-foreground"
             />
           </Field>
 
-          <fieldset className="flex flex-col gap-2">
+          <fieldset className="flex flex-col">
             <legend className="mb-2 text-sm font-medium">איך נוח לך שאפנה?</legend>
-            <div className="grid grid-cols-2 gap-2 rounded-2xl bg-muted p-1" role="radiogroup">
+            <div className="grid grid-cols-2 gap-1 rounded-full border bg-muted p-1" role="radiogroup">
               {(
                 [
                   ["f", "את"],
@@ -104,10 +103,8 @@ export function EntryScreen({
                   aria-checked={form === value}
                   onClick={() => setForm(value)}
                   className={cn(
-                    "rounded-xl py-2 text-sm font-medium transition-all",
-                    form === value
-                      ? "brand-fill bg-primary text-primary-foreground shadow-sm"
-                      : "text-muted-foreground hover:bg-background/60",
+                    "rounded-full py-2 text-sm font-medium transition-all",
+                    form === value ? "bubble-user font-semibold" : "text-muted-foreground hover:bg-white/70",
                   )}
                 >
                   {label}
@@ -123,13 +120,13 @@ export function EntryScreen({
             onClick={() => setConsent((c) => !c)}
             className={cn(
               "flex items-start gap-3 rounded-2xl border p-3 text-right text-sm transition-all",
-              consent ? "border-primary bg-primary/5" : "hover:bg-muted/60",
+              consent ? "border-[#ffb08d] bg-accent" : "hover:border-[#ffb08d] hover:bg-white",
             )}
           >
             <span
               className={cn(
                 "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-all",
-                consent ? "brand-fill border-primary bg-primary text-primary-foreground" : "bg-background",
+                consent ? "border-primary bg-primary text-primary-foreground" : "bg-background",
               )}
               aria-hidden
             >
@@ -143,14 +140,14 @@ export function EntryScreen({
           </button>
 
           {error && (
-            <p role="alert" className="rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">
+            <p role="alert" className="rounded-2xl bg-destructive/10 px-3 py-2 text-sm text-destructive">
               {error}
             </p>
           )}
 
           <button
             type="submit"
-            className="brand-fill group flex items-center justify-center gap-2 rounded-2xl bg-primary py-3 text-base font-semibold text-primary-foreground shadow-md transition-all hover:shadow-lg active:scale-[0.98]"
+            className="send-button group flex h-12 items-center justify-center gap-2 rounded-full bg-primary text-base font-semibold text-primary-foreground"
           >
             {male ? "יאללה, בוא נתחיל" : "יאללה, בואי נתחיל"}
             <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" aria-hidden />
@@ -170,7 +167,7 @@ function Field({ icon, label, children }: { icon: React.ReactNode; label: string
   return (
     <label className="flex flex-col gap-1.5 text-sm font-medium">
       {label}
-      <span className="flex items-center gap-2 rounded-2xl border bg-background px-3 py-2.5 font-normal transition-all focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20">
+      <span className="composer flex h-12 items-center gap-2 rounded-full px-4 font-normal">
         <span className="text-muted-foreground">{icon}</span>
         {children}
       </span>

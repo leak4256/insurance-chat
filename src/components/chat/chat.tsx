@@ -3,9 +3,8 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
-import { SendHorizontal } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { isOpeningMessage, OPENING_METADATA, OPENING_TEXT, type AddressForm } from "@/lib/visitor";
 import { AdminCard } from "./admin-card";
 import { ChatHeader, type AuthState } from "./chat-header";
@@ -377,7 +376,7 @@ export function Chat() {
             aria-live="polite"
             aria-label="הודעות השיחה"
           >
-            <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-4 py-6">
+            <div className="mx-auto flex w-full max-w-2xl flex-col gap-3 px-4 py-6">
               {/* רגע לפני שהודעת הפתיחה נשלחת — במקום מסך ריק */}
               {messages.length === 0 && !error && <TypingIndicator />}
 
@@ -429,11 +428,16 @@ export function Chat() {
 
               {/* שאלות לדוגמה — מיד אחרי הודעת הפתיחה, עד השאלה הראשונה */}
               {!busy && messages.length === 2 && isOpeningMessage(messages[0]) && (
-                <div className="entry-pop flex flex-wrap justify-center gap-2">
+                <div className="bubble-in mt-1 flex flex-wrap justify-center gap-2">
                   {SUGGESTIONS.map((q) => (
-                    <Button key={q} variant="outline" size="sm" onClick={() => submit(q)}>
+                    <button
+                      key={q}
+                      type="button"
+                      className="pill px-4 py-2 text-sm font-medium"
+                      onClick={() => submit(q)}
+                    >
                       {q}
-                    </Button>
+                    </button>
                   ))}
                 </div>
               )}
@@ -457,35 +461,38 @@ export function Chat() {
             </div>
           </div>
 
-          <div className="border-t bg-card">
+          <div>
             <form
-              className="mx-auto flex w-full max-w-3xl items-center gap-2 px-4 py-3"
+              className="mx-auto flex w-full max-w-2xl items-center gap-2.5 px-4 pt-2 pb-2"
               onSubmit={(e) => {
                 e.preventDefault();
                 submit(input);
               }}
             >
-              <Input
-                ref={inputRef}
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder={visitor?.addressForm === "m" ? "מה תרצה לדעת?" : "מה תרצי לדעת?"}
-                maxLength={MAX_MESSAGE_CHARS}
-                aria-label="הודעה לעוזר הדיגיטלי"
-                autoFocus
-              />
+              <div className="composer flex h-12 flex-1 items-center rounded-full px-5">
+                <input
+                  ref={inputRef}
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  placeholder="מה מעניין אותך היום? ✨"
+                  maxLength={MAX_MESSAGE_CHARS}
+                  aria-label="הודעה לעוזרת הדיגיטלית"
+                  autoFocus
+                  className="h-full w-full bg-transparent text-[15px] outline-none placeholder:text-muted-foreground"
+                />
+              </div>
               <Button
                 type="submit"
                 size="icon"
+                className="send-button h-12 w-12 shrink-0 [&_svg]:size-5"
                 disabled={busy || input.trim().length === 0}
                 aria-label="שליחה"
               >
-                <SendHorizontal className="rtl:-scale-x-100" aria-hidden />
+                <ArrowLeft aria-hidden />
               </Button>
             </form>
-            <p className="pb-2 text-center text-[11px] text-muted-foreground">
-              התשובות נוצרות על ידי AI ועלולות לכלול טעויות — מידע חשוב כדאי לוודא מול מסמכי הפוליסה או
-              הסוכן/ת.
+            <p className="mx-auto max-w-2xl px-4 pb-3 text-center text-[11px] text-muted-foreground">
+              התשובות נוצרות על ידי AI ועלולות לכלול טעויות — מידע חשוב כדאי לוודא מול מסמכי הפוליסה או הסוכן/ת.
             </p>
           </div>
         </>

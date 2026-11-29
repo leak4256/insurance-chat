@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { AddressForm } from "@/lib/visitor";
+import { BotAvatar } from "./message-bubble";
 
 /**
  * כרטיס משוב בסוף השיחה (שינוי אפיון 29.11.2026): חמישה סמיילים והערה
@@ -46,14 +47,14 @@ export function FeedbackCard({
 
   if (sent) {
     return (
-      <div className="max-w-[85%] self-start rounded-2xl rounded-tr-md border bg-card px-4 py-3 text-sm shadow-sm">
+      <BotRow>
         תודה רבה! {male ? "שמחתי לעזור, ואתה מוזמן לחזור בכל זמן." : "שמחתי לעזור, ואת מוזמנת לחזור בכל זמן."}
-      </div>
+      </BotRow>
     );
   }
 
   return (
-    <div className="flex max-w-[85%] flex-col gap-3 self-start rounded-2xl rounded-tr-md border bg-card px-4 py-3 text-sm shadow-sm">
+    <BotRow>
       {/* פתיח קבוע: המודל לא תמיד כותב משפט סיום לפני הכרטיס */}
       <p className="font-medium">שמחתי לעזור! איך הייתה השיחה?</p>
       <div className="flex gap-1.5" role="radiogroup" aria-label="דירוג השיחה">
@@ -67,8 +68,8 @@ export function FeedbackCard({
             title={r.label}
             onClick={() => setRating(r.value)}
             className={cn(
-              "flex h-11 w-11 items-center justify-center rounded-full border text-2xl transition",
-              rating === r.value ? "border-primary bg-primary/10 scale-110" : "hover:bg-muted",
+              "pill flex h-11 w-11 items-center justify-center text-2xl",
+              rating === r.value && "bubble-user scale-110 border-[#ffb08d]",
             )}
           >
             {r.emoji}
@@ -92,14 +93,26 @@ export function FeedbackCard({
               onChange={(e) => setComment(e.target.value)}
               maxLength={MAX_COMMENT_CHARS}
               rows={3}
-              className="rounded-md border bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="composer rounded-2xl px-3 py-2 text-sm outline-none"
             />
           </label>
-          <Button type="submit" size="sm" className="self-start">
+          <Button type="submit" size="sm" className="send-button self-start px-5">
             שליחה
           </Button>
         </form>
       )}
+    </BotRow>
+  );
+}
+
+/** שורה של העוזרת — אווטאר השמש ובועה, כמו כל תשובה (ר' MessageBubble) */
+function BotRow({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="bubble-in flex w-full items-end justify-start gap-2">
+      <BotAvatar />
+      <div className="bubble-bot flex max-w-[82%] flex-col gap-3 rounded-[1.25rem] rounded-br-md px-4 py-3 text-[15px] leading-relaxed">
+        {children}
+      </div>
     </div>
   );
 }

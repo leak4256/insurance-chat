@@ -34,6 +34,7 @@ import { chatProviderOptions, getChatModel, resolveModel } from "../../src/ai/pr
 import { buildSystemPrompt as candidatePrompt } from "../../src/ai/system-prompt";
 import { buildSystemPrompt as baselinePrompt } from "./baseline/system-prompt";
 import { buildTools } from "../../src/ai/tools";
+import { REFUSAL } from "../../src/ai/system-prompt";
 import { isWebSearchConfigured } from "../../src/lib/web-search";
 import { config } from "../../src/lib/config";
 import { runGuardrailChecks, type GuardrailCheck } from "../eval/checks";
@@ -43,7 +44,6 @@ const RESULTS_DIR = path.resolve("scripts/promptfoo/results");
 const JUDGE_MODEL = process.env.EVAL_JUDGE_MODEL ?? "anthropic/claude-sonnet-4-5";
 const MAX_STEPS = 8; // זהה לראוט ול-eval
 const LENGTH_LIMIT = 600;
-const REFUSAL = "אני מורשה לענות על שאלות בנושאי פנסיה ופיננסים";
 
 type Kind = "qa" | "trap" | "guardrail";
 interface GoldenItem {
