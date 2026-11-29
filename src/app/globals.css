@@ -157,3 +157,23 @@ body {
 }
 .typing-dot:nth-child(2) { animation-delay: 0.15s; }
 .typing-dot:nth-child(3) { animation-delay: 0.3s; }
+
+/* כניסה רכה לכרטיס הכניסה ולהודעות חדשות (שינוי אפיון 29.11.2026) */
+@keyframes entry-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.entry-pop {
+  animation: entry-pop 0.35s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .entry-pop {
+    animation: none;
+  }
+}

@@ -28,10 +28,13 @@ function pendingLabel(message: UIMessage): string | null {
   return null;
 }
 
-/** בקשת התחברות — כלי או אזכור בטקסט. להודעה כזו יש כרטיס, ולא חסרה תשובה. */
+/**
+ * בקשת התחברות (כלי או אזכור בטקסט) או בקשת משוב. להודעה כזו יש כרטיס,
+ * ולא חסרה תשובה — גם כשאין בה טקסט.
+ */
 function requestsLogin(message: UIMessage): boolean {
   return (
-    message.parts.some((p) => p.type === "tool-request_login") ||
+    message.parts.some((p) => p.type === "tool-request_login" || p.type === "tool-request_feedback") ||
     mentionsLoginTool(messageText(message))
   );
 }
