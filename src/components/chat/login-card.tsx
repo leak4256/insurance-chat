@@ -154,7 +154,7 @@ export function LoginCard({ onSuccess }: { onSuccess: (firstName: string) => voi
       <div className="flex w-full flex-col items-start gap-2">
         <div className="flex items-center gap-2 rounded-2xl rounded-tr-md border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800 shadow-sm">
           <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden />
-          התחברתם בהצלחה! עכשיו אפשר לשאול גם על הביטוחים האישיים שלכם.
+          התחברתם בהצלחה! עכשיו אפשר לשאול גם על החסכונות האישיים שלכם.
         </div>
         <DataDateNotice />
       </div>
@@ -171,7 +171,7 @@ export function LoginCard({ onSuccess }: { onSuccess: (firstName: string) => voi
           <div>
             <p className="text-sm font-semibold leading-tight">הזדהות מהירה</p>
             <p className="text-xs text-muted-foreground">
-              {step === "details" ? "כדי לשאול על הביטוחים שלכם" : "הזינו את הקוד שנשלח למייל"}
+              {step === "details" ? "כדי לשאול על החסכונות שלכם" : "הזינו את הקוד שנשלח למייל"}
             </p>
           </div>
         </div>

@@ -10,7 +10,7 @@ const heebo = Heebo({
 
 export const metadata: Metadata = {
   title: brand.title,
-  description: "עוזר דיגיטלי לשאלות ביטוח בעברית",
+  description: "עוזרת דיגיטלית לשאלות על פנסיה והשקעות",
 };
 
 export default function RootLayout({

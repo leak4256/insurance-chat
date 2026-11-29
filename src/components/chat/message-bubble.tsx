@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
+import { Sun } from "lucide-react";
 import type { UIMessage } from "ai";
 import { cn, sourceHref } from "@/lib/utils";
 import {
@@ -94,13 +95,12 @@ export function MessageBubble({
     : stripGeneralDisclaimer(stripSourceLine(assistantText), hasSource);
 
   return (
-    <div className={cn("flex w-full", isUser ? "justify-end" : "justify-start")}>
+    <div className={cn("bubble-in flex w-full items-end gap-2", isUser ? "justify-end" : "justify-start")}>
+      {!isUser && <BotAvatar />}
       <div
         className={cn(
-          "max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed shadow-sm",
-          isUser
-            ? "brand-fill rounded-tl-md bg-primary text-primary-foreground"
-            : "rounded-tr-md border bg-card text-card-foreground",
+          "max-w-[82%] rounded-[1.25rem] px-4 py-2.5 text-[15px] leading-relaxed",
+          isUser ? "bubble-user rounded-bl-md font-medium" : "bubble-bot rounded-br-md",
         )}
       >
         {isUser ? (
@@ -124,14 +124,24 @@ export function MessageBubble({
   );
 }
 
+/** עיגול הזריחה עם השמש — מופיע ליד כל תשובה של העוזרת */
+export function BotAvatar() {
+  return (
+    <span className="bot-avatar flex h-8 w-8 shrink-0 items-center justify-center rounded-full" aria-hidden>
+      <Sun className="h-4 w-4" />
+    </span>
+  );
+}
+
 export function TypingIndicator() {
   return (
-    <div className="flex w-full justify-start" aria-label="העוזר מקליד">
-      <div className="rounded-2xl rounded-tr-md border bg-card px-4 py-3 shadow-sm">
+    <div className="bubble-in flex w-full items-end justify-start gap-2" aria-label="העוזרת מקלידה">
+      <BotAvatar />
+      <div className="bubble-bot rounded-[1.25rem] rounded-br-md px-4 py-3.5">
         <span className="flex gap-1">
-          <span className="typing-dot h-2 w-2 rounded-full bg-muted-foreground" />
-          <span className="typing-dot h-2 w-2 rounded-full bg-muted-foreground" />
-          <span className="typing-dot h-2 w-2 rounded-full bg-muted-foreground" />
+          <span className="typing-dot h-2 w-2 rounded-full bg-primary/60" />
+          <span className="typing-dot h-2 w-2 rounded-full bg-primary/60" />
+          <span className="typing-dot h-2 w-2 rounded-full bg-primary/60" />
         </span>
       </div>
     </div>
