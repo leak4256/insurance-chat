@@ -25,30 +25,56 @@ const RATINGS = [
 
 const MAX_COMMENT_CHARS = 500;
 
-/** שאלת ההמשך לפי הציון ולפי אם היא לקוחה קיימת */
-function followUpQuestion(rating: number, existingCustomer: boolean, male: boolean): string {
+/**
+ * שאלת ההמשך לפי הציון ולפי אם היא לקוחה קיימת, ושאלות מכוונות בתוך שדה
+ * ההערה (לאה, 29.11.2026) — כדי שיהיה קל לכתוב משהו ולא רק "היה טוב".
+ */
+function followUp(
+  rating: number,
+  existingCustomer: boolean,
+  male: boolean,
+): { question: string; placeholder: string } {
   // הדוברת היא העוזרת ("שמחה"); רק הפנייה אל המשתמש/ת משתנה
-  if (rating < 4) return "תודה על הכנות. איך היית רוצה שנשפר?";
-  if (!existingCustomer) return "שמחה לשמוע! רוצה להוסיף משהו?";
-  return `שמחה לשמוע! למי ${male ? "היית ממליץ" : "היית ממליצה"} על הצ'אט הזה?`;
+  if (rating < 4) {
+    return {
+      question: "תודה על הכנות. איך היית רוצה שנשפר?",
+      placeholder: "מה היה חסר? דיוק? הסבר פשוט יותר? מהירות?",
+    };
+  }
+  if (!existingCustomer) {
+    return {
+      question: "שמחה לשמוע! רוצה להוסיף משהו?",
+      placeholder: "ממה הכי נהנית? מהירות? פשטות? דיוק? חיסכון בזמן?",
+    };
+  }
+  return {
+    question: `שמחה לשמוע! למי ${male ? "היית ממליץ" : "היית ממליצה"} על הצ'אט הזה?`,
+    placeholder: "חברה? מישהו מהמשפחה? עמיתה לעבודה?",
+  };
 }
 
 export function FeedbackCard({
   existingCustomer,
   addressForm,
+  idle = false,
 }: {
   existingCustomer: boolean;
   addressForm: AddressForm | null;
+  /** נפתח אחרי זמן בלי שאלות, ולא בסוף השיחה — היא אולי עוד ממשיכה */
+  idle?: boolean;
 }) {
   const [rating, setRating] = useState<number | null>(null);
   const [comment, setComment] = useState("");
   const [sent, setSent] = useState(false);
   const male = addressForm === "m";
+  const next = rating === null ? null : followUp(rating, existingCustomer, male);
 
   if (sent) {
     return (
       <BotRow>
-        תודה רבה! {male ? "שמחתי לעזור, ואתה מוזמן לחזור בכל זמן." : "שמחתי לעזור, ואת מוזמנת לחזור בכל זמן."}
+        {idle
+          ? "תודה רבה! ואם עולה עוד שאלה, אני כאן."
+          : `תודה רבה! ${male ? "שמחתי לעזור, ואתה מוזמן לחזור בכל זמן." : "שמחתי לעזור, ואת מוזמנת לחזור בכל זמן."}`}
       </BotRow>
     );
   }
@@ -56,7 +82,7 @@ export function FeedbackCard({
   return (
     <BotRow>
       {/* פתיח קבוע: המודל לא תמיד כותב משפט סיום לפני הכרטיס */}
-      <p className="font-medium">שמחתי לעזור! איך הייתה השיחה?</p>
+      <p className="font-medium">{idle ? "אגב, איך הייתה השיחה עד עכשיו?" : "שמחתי לעזור! איך הייתה השיחה?"}</p>
       <div className="flex gap-1.5" role="radiogroup" aria-label="דירוג השיחה">
         {RATINGS.map((r) => (
           <button
@@ -77,7 +103,7 @@ export function FeedbackCard({
         ))}
       </div>
 
-      {rating !== null && (
+      {next && (
         <form
           className="flex flex-col gap-2"
           onSubmit={(e) => {
@@ -86,11 +112,11 @@ export function FeedbackCard({
           }}
         >
           <label className="flex flex-col gap-1.5">
-            {followUpQuestion(rating, existingCustomer, male)}
-            <span className="text-xs text-muted-foreground">לא חובה. בלי פרטים אישיים, בבקשה.</span>
+            {next.question}
             <textarea
               value={comment}
               onChange={(e) => setComment(e.target.value)}
+              placeholder={next.placeholder}
               maxLength={MAX_COMMENT_CHARS}
               rows={3}
               className="composer rounded-2xl px-3 py-2 text-sm outline-none"

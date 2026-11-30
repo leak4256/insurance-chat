@@ -18,6 +18,13 @@ import { knowledgeDocuments } from "./sources";
 
 const MAX_MESSAGE_CHARS = 2000;
 
+/**
+ * כרטיס המשוב נפתח גם אחרי 10 דקות בלי שאלה (לאה, 29.11.2026) — רוב
+ * המבקרות לא כותבות "אין לי עוד שאלות", אלא פשוט מפסיקות. רק אחרי שאלה
+ * אמיתית, לא כשהיא באמצע הקלדה, ופעם אחת בשיחה.
+ */
+const IDLE_FEEDBACK_MS = 10 * 60 * 1000;
+
 // כל שאלה כאן חייבת להיות מכוסה במסמך במאגר (knowledge/) — אחרת הכפתור
 // הראשון שהלקוחה לוחצת עליו נגמר ב"אין לי מידע על זה".
 // קצרות בכוונה: שלוש צריכות להיכנס בשורה אחת ברוחב מחשב.
@@ -255,6 +262,20 @@ export function Chat() {
     [messages],
   );
 
+  // כרטיס משוב אחרי זמן בלי שאלות (ר' IDLE_FEEDBACK_MS). כל הודעה חדשה וכל
+  // הקשה בשדה מאפסות את הספירה. מה שנפתח ראשון — הוא היחיד בשיחה.
+  const [idleFeedbackAnchorId, setIdleFeedbackAnchorId] = useState<string | null>(null);
+  const askedQuestion = messages.some((m) => m.role === "user" && !isOpeningMessage(m));
+  const lastMessageId = messages.length > 0 ? messages[messages.length - 1].id : null;
+  useEffect(() => {
+    if (!askedQuestion || busy || input.trim() || feedbackRequestId || idleFeedbackAnchorId || !lastMessageId) {
+      return;
+    }
+    const timer = setTimeout(() => setIdleFeedbackAnchorId(lastMessageId), IDLE_FEEDBACK_MS);
+    return () => clearTimeout(timer);
+  }, [askedQuestion, busy, input, feedbackRequestId, idleFeedbackAnchorId, lastMessageId]);
+  const feedbackAnchorId = idleFeedbackAnchorId ?? feedbackRequestId;
+
   // הודעת הפתיחה נכתבת על ידי המודל (לבקשת לאה, 29.11.2026): ברגע שיש
   // מבקרת ושיחה ריקה — אחרי הכניסה, רענון עמוד או מעבר לקוח במצב מנהל —
   // נשלחת הודעה מוסתרת שמפעילה אותה. ה-ref מונע שליחה כפולה.
@@ -300,6 +321,7 @@ export function Chat() {
     // שיחה חדשה לכל לקוח — אחרת ההיסטוריה (ונתוני הלקוח הקודם שבה) נשלחת למודל
     setMessages([]);
     openingSent.current = false;
+    setIdleFeedbackAnchorId(null);
     setLoggedInHere(false);
     setAuth({ authenticated: true, firstName, admin: true, viaAdmin: true });
     // הזמנים להודעת הניתוק — מהשרת, כמו אחרי התחברות רגילה
@@ -411,10 +433,11 @@ export function Chat() {
                   {message.id === lastLoginRequestId && (
                     <LoginCard onSuccess={(name) => handleLoginSuccess(name, true)} />
                   )}
-                  {message.id === feedbackRequestId && !busy && (
+                  {message.id === feedbackAnchorId && (idleFeedbackAnchorId !== null || !busy) && (
                     <FeedbackCard
                       existingCustomer={auth.authenticated}
                       addressForm={visitor?.addressForm ?? null}
+                      idle={idleFeedbackAnchorId !== null}
                     />
                   )}
                   {/* כרטיס הכותרת מעוגן להודעה שאחריה נפתח — ולא נדחף לתחתית */}

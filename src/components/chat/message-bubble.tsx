@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import { Sun } from "lucide-react";
 import type { UIMessage } from "ai";
-import { cn, sourceHref } from "@/lib/utils";
+import { sourceHref } from "@/lib/utils";
+import { BUBBLE_BREAK } from "@/lib/visitor";
 import {
   citesKnowledgeDocument,
   mentionsLoginTool,
@@ -97,34 +98,57 @@ export function MessageBubble({
     ? messageText(message)
     : stripGeneralDisclaimer(stripSourceLine(assistantText), hasSource);
 
-  return (
-    <div className={cn("bubble-in flex w-full items-end gap-2", isUser ? "justify-end" : "justify-start")}>
-      {!isUser && <BotAvatar />}
-      <div
-        className={cn(
-          "max-w-[82%] rounded-[1.25rem] px-4 py-2.5 text-[15px] leading-relaxed",
-          isUser ? "bubble-user rounded-bl-md font-medium" : "bubble-bot rounded-br-md",
-        )}
-      >
-        {isUser ? (
+  if (isUser) {
+    return (
+      <div className="bubble-in flex w-full items-end justify-end gap-2">
+        <div className="bubble-user max-w-[82%] rounded-[1.25rem] rounded-bl-md px-4 py-2.5 text-[15px] font-medium leading-relaxed">
           <p className="whitespace-pre-wrap break-words">{text}</p>
-        ) : (
-          <>
-            {!text && pendingLabel(message) && (
+        </div>
+      </div>
+    );
+  }
+
+  // תשובה אחת יכולה להיות כמה בועות (ר' BUBBLE_BREAK) — התגיות בבועה האחרונה
+  const chunks = splitBubbles(text);
+  return (
+    <div className="flex w-full flex-col gap-2">
+      {chunks.map((chunk, i) => (
+        <div key={i} className="bubble-in flex w-full items-end justify-start gap-2">
+          <BotAvatar />
+          <div className="bubble-bot max-w-[82%] rounded-[1.25rem] rounded-br-md px-4 py-2.5 text-[15px] leading-relaxed">
+            {i === 0 && !text && pendingLabel(message) && (
               <p className="text-muted-foreground">{pendingLabel(message)}</p>
             )}
-            {!text && !streaming && !pendingLabel(message) && !requestsLogin(message) && (
+            {i === 0 && !text && !streaming && !pendingLabel(message) && !requestsLogin(message) && (
               <p>{EMPTY_ANSWER_FALLBACK}</p>
             )}
             <div className="chat-markdown">
-              <ReactMarkdown components={markdownComponents}>{text}</ReactMarkdown>
+              <ReactMarkdown components={markdownComponents}>{chunk}</ReactMarkdown>
             </div>
-            <SourceChips sources={sources} />
-          </>
-        )}
-      </div>
+            {i === chunks.length - 1 && <SourceChips sources={sources} />}
+          </div>
+        </div>
+      ))}
     </div>
   );
+}
+
+/** פיצול לפי שורה שכל תוכנה BUBBLE_BREAK. חלקים ריקים נזרקים, אבל תמיד נשארת בועה אחת. */
+function splitBubbles(text: string): string[] {
+  const lines = text.split("\n");
+  const chunks: string[] = [];
+  let current: string[] = [];
+  for (const line of lines) {
+    if (line.trim() === BUBBLE_BREAK) {
+      chunks.push(current.join("\n"));
+      current = [];
+    } else {
+      current.push(line);
+    }
+  }
+  chunks.push(current.join("\n"));
+  const nonEmpty = chunks.map((c) => c.trim()).filter(Boolean);
+  return nonEmpty.length > 0 ? nonEmpty : [text];
 }
 
 /** עיגול הזריחה עם השמש — מופיע ליד כל תשובה של העוזרת */
